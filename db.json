@@ -1,0 +1,196 @@
+{
+  "projects": [
+    {
+      "id": "1",
+      "name": "Модернизация прокатного стана",
+      "plannedStart": "2025-01-10",
+      "plannedEnd": "2025-12-20",
+      "actualStart": null,
+      "actualEnd": null,
+      "managerId": "2",
+      "initialInvestment": 25000000,
+      "annualCashFlow": 6000000,
+      "discountRate": 10,
+      "usefulLifeYears": 8,
+      "salvageValue": 3000000,
+      "isArchived": true
+    },
+    {
+      "id": "2",
+      "name": "Строительство склада",
+      "plannedStart": "2025-02-01",
+      "plannedEnd": "2025-08-01",
+      "actualStart": "2025-02-01",
+      "actualEnd": null,
+      "managerId": "2",
+      "initialInvestment": 18000000,
+      "annualCashFlow": 4500000,
+      "discountRate": 10,
+      "usefulLifeYears": 7,
+      "salvageValue": 2000000,
+      "isArchived": false
+    }
+  ],
+  "investmentObjects": [
+    {
+      "id": "1",
+      "parentId": null,
+      "name": "Прокатный стан №5",
+      "projectId": 1,
+      "departmentId": 2,
+      "objectTypeId": 2,
+      "plannedTotalCost": 15000000,
+      "plannedStart": "2025-02-01",
+      "actualStart": null,
+      "plannedEnd": "2025-07-01",
+      "actualEnd": null,
+      "responsibleId": 3,
+      "isArchived": false
+    },
+    {
+      "id": "2",
+      "parentId": 1,
+      "name": "Система автоматизации",
+      "projectId": 1,
+      "departmentId": 2,
+      "objectTypeId": 3,
+      "plannedTotalCost": 5000000,
+      "plannedStart": "2025-03-01",
+      "actualStart": null,
+      "plannedEnd": "2025-06-01",
+      "actualEnd": null,
+      "responsibleId": 4,
+      "isArchived": false
+    }
+  ],
+  "tasks": [
+    {
+      "id": "1",
+      "parentTaskId": null,
+      "name": "Разработка ТЗ",
+      "description": "Техническое задание на автоматизацию",
+      "document": null,
+      "projectId": "1",
+      "objectId": "1",
+      "executorId": "2",
+      "startDate": "2025-03-01",
+      "endDate": "2025-03-15",
+      "statusId": "2",
+      "isArchived": true
+    },
+    {
+      "id": "2",
+      "parentTaskId": null,
+      "name": "Заливка фундамента",
+      "description": null,
+      "document": null,
+      "projectId": 2,
+      "objectId": null,
+      "executorId": 5,
+      "startDate": "2025-02-10",
+      "endDate": "2025-03-20",
+      "statusId": 1,
+      "isArchived": true
+    }
+  ],
+  "employees": [
+    {
+      "id": "1",
+      "lastName": "Иванов",
+      "firstName": "Иван",
+      "middleName": "Иванович",
+      "position": "Директор"
+    },
+    {
+      "id": "2",
+      "lastName": "Петров",
+      "firstName": "Петр",
+      "middleName": "Петрович",
+      "position": "Начальник отдела"
+    },
+    {
+      "id": "3",
+      "lastName": "Сидоров",
+      "firstName": "Сидор",
+      "middleName": "Сидорович",
+      "position": "Главный инженер"
+    },
+    {
+      "id": "4",
+      "lastName": "Кузнецова",
+      "firstName": "Анна",
+      "middleName": "Игоревна",
+      "position": "Ведущий специалист"
+    },
+    {
+      "id": "5",
+      "lastName": "Смирнов",
+      "firstName": "Дмитрий",
+      "middleName": "Александрович",
+      "position": "Прораб"
+    }
+  ],
+  "objectTypes": [
+    {
+      "id": "1",
+      "name": "Недвижимость"
+    },
+    {
+      "id": "2",
+      "name": "Оборудование"
+    },
+    {
+      "id": "3",
+      "name": "Транспорт"
+    }
+  ],
+  "departments": [
+    {
+      "id": "1",
+      "name": "Литейное производство"
+    },
+    {
+      "id": "2",
+      "name": "Прокатное производство"
+    },
+    {
+      "id": "3",
+      "name": "Транспортное подразделение"
+    },
+    {
+      "id": "4",
+      "name": "Складское хозяйство"
+    },
+    {
+      "id": "5",
+      "name": "Управление"
+    }
+  ],
+  "taskStatuses": [
+    {
+      "id": "1",
+      "name": "Запланирована"
+    },
+    {
+      "id": "2",
+      "name": "В работе"
+    },
+    {
+      "id": "3",
+      "name": "Выполнена"
+    },
+    {
+      "id": "4",
+      "name": "Принята"
+    },
+    {
+      "id": "5",
+      "name": "Отложена"
+    },
+    {
+      "id": "6",
+      "name": "Отменена"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}
