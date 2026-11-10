@@ -67,3 +67,50 @@ export interface TaskStatus {
   id: number;
   name: string;
 }
+
+export interface ProjectBudgetItem {
+  id: number;
+  projectId: number;
+  article: string;
+  plannedDate: string;
+  amount: number;
+  description: string;
+}
+
+export type ExpertReviewStatus = 'pending' | 'approved' | 'revision';
+
+export interface ExpertReview {
+  id: number;
+  projectId: number;
+  reviewerId: number;
+  status: ExpertReviewStatus;
+  conclusion: string;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+export interface ProjectApproval {
+  id: number;
+  projectId: number;
+  approverId: number;
+  status: ApprovalStatus;
+  requestComment: string;
+  decisionComment: string;
+  requestedAt: string;
+  decidedAt: string | null;
+}
+
+export type UserRole = 'admin' | 'user';
+
+export interface AuthUser {
+  id: number;
+  username: string;
+  displayName: string;
+  role: UserRole;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface ManagedUser extends AuthUser {}

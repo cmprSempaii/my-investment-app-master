@@ -1,12 +1,17 @@
 import { defineConfig } from 'umi';
 
 export default defineConfig({
+  esbuildMinifyIIFE: true,
   routes: [
     { path: '/', redirect: '/projects' },
+    { path: '/login', component: 'Auth/index', name: 'Вход' },
+    { path: '/setup', component: 'Auth/index', name: 'Первый запуск' },
     { path: '/projects', component: 'Projects/index', name: 'Проекты' },
+    { path: '/finance', component: 'Finance/index', name: 'Финансовое планирование' },
     { path: '/tasks', component: 'Tasks/index', name: 'Задачи' },
     { path: '/reports', component: 'Reports/index', name: 'Отчёты (активные)' },
     { path: '/archived-reports', component: 'ArchivedReports/index', name: 'Архивные отчёты' },
+    { path: '/users', component: 'Users/index', name: 'Пользователи' },
     {
       path: '/directories',
       name: 'Справочники',

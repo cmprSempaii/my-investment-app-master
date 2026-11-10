@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Table, Space, Popconfirm, message, Switch, Modal } from 'antd';
+import { Button, Table, Space, Popconfirm, message, Switch, Modal, Typography } from 'antd';
 import { PlusOutlined, EditOutlined, FolderViewOutlined } from '@ant-design/icons';
 import { getProjects, archiveProject } from '@/services/projects';
 import { getEmployees } from '@/services/directories';
@@ -77,8 +77,8 @@ export default function ProjectsPage() {
       key: 'actions',
       render: (_: any, record: Project) => (
         <Space>
-          <Button icon={<EditOutlined />} onClick={() => { setEditingProject(record); setModalVisible(true); }} />
-          <Button icon={<FolderViewOutlined />} onClick={() => { setCurrentProjectId(record.id); setTreeVisible(true); }} />
+          <Button title="Изменить проект" aria-label="Изменить проект" icon={<EditOutlined />} onClick={() => { setEditingProject(record); setModalVisible(true); }} />
+          <Button title="Объекты проекта" aria-label="Объекты проекта" icon={<FolderViewOutlined />} onClick={() => { setCurrentProjectId(record.id); setTreeVisible(true); }} />
           <Popconfirm title={`${record.isArchived ? 'Восстановить' : 'Архивировать'} проект?`} onConfirm={() => handleArchive(record.id, !record.isArchived)}>
             <Button>{record.isArchived ? 'Восстановить' : 'Архив'}</Button>
           </Popconfirm>
@@ -88,12 +88,18 @@ export default function ProjectsPage() {
   ];
 
   return (
-    <div>
-      <div style={{ marginBottom: 16 }}>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingProject(null); setModalVisible(true); }}>Создать проект</Button>
-        <Switch checkedChildren="Показать архивные" unCheckedChildren="Скрыть архивные" style={{ marginLeft: 16 }} checked={showArchived} onChange={setShowArchived} />
+    <div className="page-section">
+      <div className="page-heading">
+        <div>
+          <Typography.Title level={3}>Проекты</Typography.Title>
+          <Typography.Text type="secondary">Планирование инвестиций, сроков и ожидаемой доходности.</Typography.Text>
+        </div>
+        <Space wrap>
+          <Switch checkedChildren="Архив" unCheckedChildren="Активные" checked={showArchived} onChange={setShowArchived} />
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingProject(null); setModalVisible(true); }}>Новый проект</Button>
+        </Space>
       </div>
-      <Table dataSource={projects} columns={columns} rowKey="id" />
+      <Table className="clean-table" size="small" scroll={{ x: 1200 }} dataSource={projects} columns={columns} rowKey="id" />
       <ProjectForm visible={modalVisible} onClose={() => { setModalVisible(false); loadProjects(); }} initialData={editingProject} />
       <Modal title="Объекты инвестиций" open={treeVisible} onCancel={() => setTreeVisible(false)} footer={null} width="80%">
         {currentProjectId && <ObjectsTree projectId={currentProjectId} />}

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Table, Button, Modal, Form, Input, Select, DatePicker, message, Space, Popconfirm, Switch, Upload } from 'antd';
+import { Table, Button, Modal, Form, Input, Select, DatePicker, message, Space, Popconfirm, Switch, Upload, Typography } from 'antd';
 import { PlusOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons';
 import { getTasks, createTask, updateTask, archiveTask } from '@/services/tasks';
 import { getProjects } from '@/services/projects';
-import { getObjectsByProject } from '@/services/objects';
+import { getObjects, getObjectsByProject } from '@/services/objects';
 import { getEmployees, getTaskStatuses } from '@/services/directories';
 import dayjs from 'dayjs';
 import type { Task, Project, InvestmentObject, Employee, TaskStatus } from '@/types';
@@ -16,6 +16,7 @@ export default function TasksPage() {
   const [form] = Form.useForm();
   const [projects, setProjects] = useState<Project[]>([]);
   const [objects, setObjects] = useState<InvestmentObject[]>([]);
+  const [projectObjects, setProjectObjects] = useState<InvestmentObject[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [statuses, setStatuses] = useState<TaskStatus[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
@@ -27,19 +28,33 @@ export default function TasksPage() {
   useEffect(() => { loadTasks(); }, [showArchived]);
   useEffect(() => {
     getProjects(false).then(res => setProjects(res.data));
+    getObjects(true).then(res => setObjects(res.data)).catch(() => message.error('Не удалось загрузить объекты инвестиций'));
     getEmployees().then(res => setEmployees(res.data));
     getTaskStatuses().then(res => setStatuses(res.data));
   }, []);
 
-  const onProjectChange = async (projectId: number) => {
+  const onProjectChange = (projectId: number) => {
     setSelectedProjectId(projectId);
-    if (projectId) {
-      const res = await getObjectsByProject(projectId, false);
-      setObjects(res.data);
-    } else {
-      setObjects([]);
-    }
+    setProjectObjects([]);
     form.setFieldsValue({ objectId: null });
+    if (projectId) {
+      getObjectsByProject(projectId, false)
+        .then(res => setProjectObjects(res.data))
+        .catch(() => message.error('Не удалось загрузить объекты проекта'));
+    }
+  };
+
+  const openEditTask = async (task: Task) => {
+    try {
+      const res = await getObjectsByProject(task.projectId, true);
+      setEditingTask(task);
+      setSelectedProjectId(task.projectId);
+      setProjectObjects(res.data);
+      form.setFieldsValue({ ...task, startDate: dayjs(task.startDate), endDate: dayjs(task.endDate) });
+      setModalVisible(true);
+    } catch {
+      message.error('Не удалось загрузить объекты проекта');
+    }
   };
 
   const handleOk = async () => {
@@ -74,7 +89,7 @@ export default function TasksPage() {
       title: 'Действия',
       render: (_: any, rec: Task) => (
         <Space>
-          <Button icon={<EditOutlined />} onClick={() => { setEditingTask(rec); form.setFieldsValue({ ...rec, startDate: dayjs(rec.startDate), endDate: dayjs(rec.endDate) }); setModalVisible(true); }} />
+          <Button icon={<EditOutlined />} onClick={() => openEditTask(rec)} />
           <Popconfirm title="Архивировать задачу?" onConfirm={() => archiveTask(rec.id, true).then(loadTasks)}><Button>Архив</Button></Popconfirm>
         </Space>
       ),
@@ -82,12 +97,18 @@ export default function TasksPage() {
   ];
 
   return (
-    <div>
-      <div style={{ marginBottom: 16 }}>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingTask(null); form.resetFields(); setModalVisible(true); }}>Создать задачу</Button>
-        <Switch style={{ marginLeft: 16 }} checked={showArchived} onChange={setShowArchived} checkedChildren="Архивные" unCheckedChildren="Активные" />
+    <div className="page-section">
+      <div className="page-heading">
+        <div>
+          <Typography.Title level={3}>Задачи</Typography.Title>
+          <Typography.Text type="secondary">Работы проекта, сроки исполнения и ответственные.</Typography.Text>
+        </div>
+        <Space wrap>
+          <Switch checked={showArchived} onChange={setShowArchived} checkedChildren="Архив" unCheckedChildren="Активные" />
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingTask(null); setSelectedProjectId(null); setProjectObjects([]); form.resetFields(); setModalVisible(true); }}>Новая задача</Button>
+        </Space>
       </div>
-      <Table dataSource={tasks} columns={columns} rowKey="id" />
+      <Table className="clean-table" size="small" scroll={{ x: 900 }} dataSource={tasks} columns={columns} rowKey="id" />
       <Modal title="Задача" open={modalVisible} onOk={handleOk} onCancel={() => setModalVisible(false)} width={600}>
         <Form form={form} layout="vertical">
           <Form.Item name="name" label="Название задачи" rules={[{ required: true }]}><Input /></Form.Item>
@@ -95,7 +116,11 @@ export default function TasksPage() {
           <Form.Item name="projectId" label="Проект" rules={[{ required: true }]}>
             <Select options={projects.map(p => ({ label: p.name, value: p.id }))} onChange={onProjectChange} />
           </Form.Item>
-          <Form.Item name="objectId" label="Объект"><Select allowClear options={objects.map(o => ({ label: o.name, value: o.id }))} /></Form.Item>
+          <Form.Item name="objectId" label="Объект">
+            <Select allowClear options={projectObjects
+              .filter(object => Number(object.projectId) === Number(selectedProjectId))
+              .map(object => ({ label: object.name, value: object.id }))} />
+          </Form.Item>
           <Form.Item name="executorId" label="Исполнитель" rules={[{ required: true }]}>
             <Select options={employees.map(e => ({ label: `${e.lastName} ${e.firstName}`, value: e.id }))} />
           </Form.Item>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Tabs, Table, Button, message } from 'antd';
+import { Tabs, Table, Button, message, Typography } from 'antd';
 import { getProjects } from '@/services/projects';
 import { getObjects } from '@/services/objects';
 import { getTasks } from '@/services/tasks';
@@ -107,11 +107,21 @@ export default function ReportsPage() {
   const financialColumns = financialData.length ? Object.keys(financialData[0]).map(key => ({ title: key, dataIndex: key, key })) : [];
 
   const items = [
-    { key: '1', label: 'Реестр проектов', children: <div><Button onClick={() => exportToExcel(projectData, 'Проекты')}>Выгрузить Excel</Button><Table dataSource={projectData} columns={projectColumns} /></div> },
-    { key: '2', label: 'Реестр объектов инвестиций', children: <div><Button onClick={() => exportToExcel(objectData, 'Объекты')}>Выгрузить Excel</Button><Table dataSource={objectData} columns={objectColumns} /></div> },
-    { key: '3', label: 'Реестр задач', children: <div><Button onClick={() => exportToExcel(taskData, 'Задачи')}>Выгрузить Excel</Button><Table dataSource={taskData} columns={taskColumns} /></div> },
-    { key: '4', label: 'Финансовые показатели проектов', children: <div><Button onClick={() => exportToExcel(financialData, 'Финансовые_показатели')}>Выгрузить Excel</Button><Table dataSource={financialData} columns={financialColumns} /></div> },
+    { key: '1', label: 'Проекты', children: <div><Button onClick={() => exportToExcel(projectData, 'Проекты')}>Выгрузить Excel</Button><Table className="clean-table" size="small" dataSource={projectData} columns={projectColumns} /></div> },
+    { key: '2', label: 'Объекты инвестиций', children: <div><Button onClick={() => exportToExcel(objectData, 'Объекты')}>Выгрузить Excel</Button><Table className="clean-table" size="small" dataSource={objectData} columns={objectColumns} /></div> },
+    { key: '3', label: 'Задачи', children: <div><Button onClick={() => exportToExcel(taskData, 'Задачи')}>Выгрузить Excel</Button><Table className="clean-table" size="small" dataSource={taskData} columns={taskColumns} /></div> },
+    { key: '4', label: 'Финансы', children: <div><Button onClick={() => exportToExcel(financialData, 'Финансовые_показатели')}>Выгрузить Excel</Button><Table className="clean-table" size="small" dataSource={financialData} columns={financialColumns} /></div> },
   ];
 
-  return <Tabs items={items} />;
+  return (
+    <div className="page-section">
+      <div className="page-heading">
+        <div>
+          <Typography.Title level={3}>Отчёты</Typography.Title>
+          <Typography.Text type="secondary">Реестры и финансовые показатели активных проектов.</Typography.Text>
+        </div>
+      </div>
+      <Tabs items={items} />
+    </div>
+  );
 }

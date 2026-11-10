@@ -2,8 +2,9 @@
   "private": true,
   "author": "cmprSempaii <jxidudhd@gmail.com>",
   "scripts": {
-    "dev": "concurrently \"json-server --watch db.json --port 4000\" \"umi dev\"",
+    "dev": "concurrently \"node server/index.js\" \"umi dev\"",
     "build": "umi build",
+    "test": "node --test server/*.test.js",
     "postinstall": "umi setup",
     "setup": "umi setup",
     "start": "npm run dev"
@@ -11,9 +12,9 @@
   "dependencies": {
     "antd": "^6.3.7",
     "axios": "^1.16.1",
+    "better-sqlite3": "^12.5.0",
     "concurrently": "^9.2.1",
     "dayjs": "^1.11.20",
-    "json-server": "^1.0.0-beta.15",
     "umi": "^4.6.54",
     "xlsx": "^0.18.5"
   },

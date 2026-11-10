@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Tabs, Table, Button, message } from 'antd';
+import { Tabs, Table, Button, message, Typography } from 'antd';
 import { getProjects } from '@/services/projects';
 import { getObjects } from '@/services/objects';
 import { getTasks } from '@/services/tasks';
@@ -82,10 +82,20 @@ export default function ArchivedReportsPage() {
   const taskColumns = taskData.length ? Object.keys(taskData[0]).map(key => ({ title: key, dataIndex: key, key })) : [];
 
   const items = [
-    { key: '1', label: 'Архив проектов', children: <div><Button onClick={() => exportToExcel(projectData, 'Архив_Проекты')}>Выгрузить Excel</Button><Table dataSource={projectData} columns={projectColumns} /></div> },
-    { key: '2', label: 'Архив объектов инвестиций', children: <div><Button onClick={() => exportToExcel(objectData, 'Архив_Объекты')}>Выгрузить Excel</Button><Table dataSource={objectData} columns={objectColumns} /></div> },
-    { key: '3', label: 'Архив задач', children: <div><Button onClick={() => exportToExcel(taskData, 'Архив_Задачи')}>Выгрузить Excel</Button><Table dataSource={taskData} columns={taskColumns} /></div> },
+    { key: '1', label: 'Проекты', children: <div><Button onClick={() => exportToExcel(projectData, 'Архив_Проекты')}>Выгрузить Excel</Button><Table className="clean-table" size="small" dataSource={projectData} columns={projectColumns} /></div> },
+    { key: '2', label: 'Объекты инвестиций', children: <div><Button onClick={() => exportToExcel(objectData, 'Архив_Объекты')}>Выгрузить Excel</Button><Table className="clean-table" size="small" dataSource={objectData} columns={objectColumns} /></div> },
+    { key: '3', label: 'Задачи', children: <div><Button onClick={() => exportToExcel(taskData, 'Архив_Задачи')}>Выгрузить Excel</Button><Table className="clean-table" size="small" dataSource={taskData} columns={taskColumns} /></div> },
   ];
 
-  return <Tabs items={items} />;
+  return (
+    <div className="page-section">
+      <div className="page-heading">
+        <div>
+          <Typography.Title level={3}>Архив</Typography.Title>
+          <Typography.Text type="secondary">Завершённые и архивированные записи.</Typography.Text>
+        </div>
+      </div>
+      <Tabs items={items} />
+    </div>
+  );
 }

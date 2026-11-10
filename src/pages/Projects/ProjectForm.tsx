@@ -81,7 +81,7 @@ export default function ProjectForm({ visible, onClose, initialData }: any) {
           <InputNumber style={{ width: '100%' }} min={0} max={100} step={0.1} />
         </Form.Item>
         <Form.Item name="usefulLifeYears" label="Плановый срок службы (лет)" rules={[{ required: true }]}> 
-          <InputNumber style={{ width: '100%' }} min={1} />
+          <InputNumber style={{ width: '100%' }} min={1} precision={0} />
         </Form.Item>
         <Form.Item name="salvageValue" label="Ликвидационная стоимость"> 
           <InputNumber style={{ width: '100%' }} min={0} />

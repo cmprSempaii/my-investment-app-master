@@ -1,4 +1,6 @@
 /node_modules
+/data/*.sqlite
+/data/*.sqlite-*
 /.env.local
 /.umirc.local.ts
 /config/config.local.ts
