@@ -69,9 +69,15 @@ export default function AuthPage() {
           <Form.Item
             name="password"
             label="Пароль"
-            rules={[{ required: true, min: 12, message: 'Пароль должен содержать не менее 12 символов' }]}
+            rules={isSetup
+              ? [{ required: true, min: 12, message: 'Пароль должен содержать не менее 12 символов' }]
+              : [{ required: true, message: 'Введите пароль' }]}
           >
-            <Input.Password prefix={<LockOutlined />} placeholder="Не менее 12 символов" autoComplete={isSetup ? 'new-password' : 'current-password'} />
+            <Input.Password
+              prefix={<LockOutlined />}
+              placeholder={isSetup ? 'Не менее 12 символов' : 'Ваш пароль'}
+              autoComplete={isSetup ? 'new-password' : 'current-password'}
+            />
           </Form.Item>
           {isSetup && (
             <Form.Item

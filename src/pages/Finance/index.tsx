@@ -22,7 +22,6 @@ import type { ColumnsType } from 'antd/es/table';
 import dayjs, { Dayjs } from 'dayjs';
 import * as XLSX from 'xlsx';
 import {
-  calculateAmortizationSchedule,
   calculateIRR,
   calculateNPV,
   calculateROI,
@@ -32,22 +31,33 @@ import {
 import {
   createBudgetItem,
   createExpertReview,
+  createProcurementItem,
   createProjectApproval,
   deleteBudgetItem,
+  deleteProcurementItem,
   getExpertReviews,
   getProjectApprovals,
   getProjectBudget,
+  getProcurementItems,
   updateBudgetItem,
   updateExpertReview,
+  updateProcurementItem,
   updateProjectApproval,
 } from '@/services/finance';
 import { getEmployees } from '@/services/directories';
+import { getDepartments } from '@/services/directories';
+import { getObjectsByProject } from '@/services/objects';
 import { getProjects } from '@/services/projects';
+import { buildAssetBalanceRows, buildCashOutflowRows } from '@/utils/financialReports';
 import type {
   ApprovalStatus,
+  Department,
   Employee,
   ExpertReview,
   ExpertReviewStatus,
+  InvestmentObject,
+  ProcurementCategory,
+  ProcurementItem,
   Project,
   ProjectApproval,
   ProjectBudgetItem,
@@ -55,8 +65,21 @@ import type {
 
 type BudgetFormValues = {
   article: string;
+  objectId?: number;
   plannedDate: Dayjs;
   amount: number;
+  description?: string;
+};
+
+type ProcurementFormValues = {
+  itemName: string;
+  category: ProcurementCategory;
+  objectId?: number;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  plannedDate: Dayjs;
+  supplier?: string;
   description?: string;
 };
 
@@ -87,18 +110,24 @@ const exportSheets = (sheets: { name: string; rows: Record<string, string | numb
 export default function FinancePage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [projectId, setProjectId] = useState<number>();
+  const [projectObjects, setProjectObjects] = useState<InvestmentObject[]>([]);
   const [budgetItems, setBudgetItems] = useState<ProjectBudgetItem[]>([]);
+  const [procurementItems, setProcurementItems] = useState<ProcurementItem[]>([]);
   const [reviews, setReviews] = useState<ExpertReview[]>([]);
   const [approvals, setApprovals] = useState<ProjectApproval[]>([]);
   const [loading, setLoading] = useState(false);
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<ProjectBudgetItem | null>(null);
+  const [procurementModalOpen, setProcurementModalOpen] = useState(false);
+  const [editingProcurement, setEditingProcurement] = useState<ProcurementItem | null>(null);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [finishingReview, setFinishingReview] = useState<ExpertReview | null>(null);
   const [approvalModalOpen, setApprovalModalOpen] = useState(false);
   const [decidingApproval, setDecidingApproval] = useState<{ approval: ProjectApproval; status: ApprovalStatus } | null>(null);
   const [budgetForm] = Form.useForm<BudgetFormValues>();
+  const [procurementForm] = Form.useForm<ProcurementFormValues>();
   const [reviewForm] = Form.useForm<ReviewFormValues>();
   const [reviewResultForm] = Form.useForm<ReviewResultValues>();
   const [approvalForm] = Form.useForm<ApprovalFormValues>();
@@ -107,10 +136,11 @@ export default function FinancePage() {
   const selectedProject = projects.find(project => Number(project.id) === projectId);
 
   useEffect(() => {
-    Promise.all([getProjects(false), getEmployees()])
-      .then(([projectResponse, employeeResponse]) => {
+    Promise.all([getProjects(false), getEmployees(), getDepartments()])
+      .then(([projectResponse, employeeResponse, departmentResponse]) => {
         setProjects(projectResponse.data);
         setEmployees(employeeResponse.data);
+        setDepartments(departmentResponse.data);
         if (projectResponse.data.length) setProjectId(Number(projectResponse.data[0].id));
       })
       .catch(error => message.error(errorMessage(error, 'Не удалось загрузить проекты и сотрудников')));
@@ -119,6 +149,8 @@ export default function FinancePage() {
   useEffect(() => {
     if (projectId === undefined) {
       setBudgetItems([]);
+      setProcurementItems([]);
+      setProjectObjects([]);
       setReviews([]);
       setApprovals([]);
       return;
@@ -128,11 +160,15 @@ export default function FinancePage() {
     setLoading(true);
     Promise.all([
       getProjectBudget(projectId),
+      getProcurementItems(projectId),
+      getObjectsByProject(projectId, true),
       getExpertReviews(projectId),
       getProjectApprovals(projectId),
-    ]).then(([budgetResponse, reviewResponse, approvalResponse]) => {
+    ]).then(([budgetResponse, procurementResponse, objectResponse, reviewResponse, approvalResponse]) => {
       if (!active) return;
       setBudgetItems(budgetResponse.data);
+      setProcurementItems(procurementResponse.data);
+      setProjectObjects(objectResponse.data);
       setReviews(reviewResponse.data);
       setApprovals(approvalResponse.data);
     }).catch(error => {
@@ -146,12 +182,16 @@ export default function FinancePage() {
 
   const refreshProjectData = async () => {
     if (projectId === undefined) return;
-    const [budgetResponse, reviewResponse, approvalResponse] = await Promise.all([
+    const [budgetResponse, procurementResponse, objectResponse, reviewResponse, approvalResponse] = await Promise.all([
       getProjectBudget(projectId),
+      getProcurementItems(projectId),
+      getObjectsByProject(projectId, true),
       getExpertReviews(projectId),
       getProjectApprovals(projectId),
     ]);
     setBudgetItems(budgetResponse.data);
+    setProcurementItems(procurementResponse.data);
+    setProjectObjects(objectResponse.data);
     setReviews(reviewResponse.data);
     setApprovals(approvalResponse.data);
   };
@@ -166,38 +206,62 @@ export default function FinancePage() {
       roi: calculateROI(investment, annualCashFlow, usefulLifeYears, salvageValue),
       npv: calculateNPV(investment, selectedProject.discountRate ?? 0, annualCashFlow, usefulLifeYears, salvageValue),
       irr: calculateIRR(investment, annualCashFlow, usefulLifeYears, salvageValue),
-      amortization: calculateAmortizationSchedule(investment, salvageValue, usefulLifeYears),
     };
   }, [selectedProject]);
 
-  const outflowRows = useMemo(() => {
-    const grouped = new Map<string, { year: string; article: string; amount: number; entries: number }>();
-    budgetItems.forEach(item => {
-      const year = item.plannedDate.slice(0, 4);
-      const key = `${year}:${item.article}`;
-      const row = grouped.get(key) ?? { year, article: item.article, amount: 0, entries: 0 };
-      row.amount += item.amount;
-      row.entries += 1;
-      grouped.set(key, row);
-    });
-    return Array.from(grouped.values()).sort((a, b) => a.year.localeCompare(b.year) || a.article.localeCompare(b.article, 'ru'));
-  }, [budgetItems]);
+  const outflowRows = useMemo(
+    () => buildCashOutflowRows(selectedProject ? [selectedProject] : [], projectObjects, departments, budgetItems, procurementItems),
+    [selectedProject, projectObjects, departments, budgetItems, procurementItems],
+  );
+  const assetBalanceRows = useMemo(
+    () => buildAssetBalanceRows(selectedProject ? [selectedProject] : [], projectObjects, departments),
+    [selectedProject, projectObjects, departments],
+  );
 
-  const totalBudget = budgetItems.reduce((sum, item) => sum + item.amount, 0);
-  const budgetRows = budgetItems.map(item => ({
-    'Дата платежа': item.plannedDate,
-    'Статья затрат': item.article,
-    'Сумма': item.amount,
-    'Описание': item.description || '-',
+  const totalBudget = budgetItems.reduce((sum, item) => sum + item.amount, 0) +
+    procurementItems.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  const budgetRows = [
+    ...budgetItems.map(item => ({
+      'Дата платежа': item.plannedDate,
+      'Источник': 'Статья бюджета',
+      'Статья затрат': item.article,
+      'Объект': projectObjects.find(object => Number(object.id) === Number(item.objectId))?.name ?? 'Не распределено',
+      'Сумма': item.amount,
+      'Описание': item.description || '-',
+    })),
+    ...procurementItems.map(item => ({
+      'Дата платежа': item.plannedDate,
+      'Источник': item.category === 'equipment' ? 'Закупка оборудования' : 'Закупка материалов',
+      'Статья затрат': item.itemName,
+      'Объект': projectObjects.find(object => Number(object.id) === Number(item.objectId))?.name ?? 'Не распределено',
+      'Сумма': item.quantity * item.unitPrice,
+      'Описание': `${item.quantity} ${item.unit}${item.supplier ? `, поставщик: ${item.supplier}` : ''}`,
+    })),
+  ];
+  const procurementReportRows = procurementItems.map(item => ({
+    'Дата закупки': item.plannedDate,
+    'Категория': item.category === 'equipment' ? 'Оборудование' : 'Материал',
+    'Наименование': item.itemName,
+    'Объект': projectObjects.find(object => Number(object.id) === Number(item.objectId))?.name ?? 'Не распределено',
+    'Количество': item.quantity,
+    'Единица': item.unit,
+    'Цена за единицу': item.unitPrice,
+    'Итого': item.quantity * item.unitPrice,
+    'Поставщик': item.supplier || '-',
   }));
   const outflowReportRows = outflowRows.map(row => ({
     'Год': row.year,
-    'Статья затрат': row.article,
+    'Подразделение': row.departmentName,
+    'Объект': row.objectName,
+    'Источник': row.source,
+    'Статья / закупка': row.article,
     'Плановый отток': row.amount,
     'Количество платежей': row.entries,
   }));
-  const depreciationRows = (metrics?.amortization ?? []).map(period => ({
-    'Год эксплуатации': period.year,
+  const depreciationRows = assetBalanceRows.map(period => ({
+    'Год': period.year,
+    'Подразделение': period.departmentName,
+    'Объект': period.objectName,
     'Балансовая стоимость на начало': period.openingValue,
     'Амортизация за год': period.depreciation,
     'Балансовая стоимость на конец': period.closingValue,
@@ -206,7 +270,7 @@ export default function FinancePage() {
   const openNewBudgetItem = () => {
     setEditingBudget(null);
     budgetForm.resetFields();
-    budgetForm.setFieldsValue({ plannedDate: dayjs(), amount: 0 });
+    budgetForm.setFieldsValue({ plannedDate: dayjs(), amount: 0, objectId: undefined });
     setBudgetModalOpen(true);
   };
 
@@ -214,6 +278,7 @@ export default function FinancePage() {
     setEditingBudget(item);
     budgetForm.setFieldsValue({
       article: item.article,
+      objectId: item.objectId ?? undefined,
       plannedDate: dayjs(item.plannedDate),
       amount: item.amount,
       description: item.description,
@@ -226,6 +291,7 @@ export default function FinancePage() {
     if (projectId === undefined) return;
     const payload = {
       projectId,
+      objectId: values.objectId ?? null,
       article: values.article.trim(),
       plannedDate: values.plannedDate.format('YYYY-MM-DD'),
       amount: values.amount,
@@ -253,6 +319,71 @@ export default function FinancePage() {
       await refreshProjectData();
     } catch (error) {
       message.error(errorMessage(error, 'Не удалось удалить статью бюджета'));
+    }
+  };
+
+  const openNewProcurementItem = () => {
+    setEditingProcurement(null);
+    procurementForm.resetFields();
+    procurementForm.setFieldsValue({
+      category: 'material',
+      quantity: 1,
+      unit: 'шт.',
+      unitPrice: 0,
+      plannedDate: dayjs(),
+      objectId: undefined,
+    });
+    setProcurementModalOpen(true);
+  };
+
+  const openEditProcurementItem = (item: ProcurementItem) => {
+    setEditingProcurement(item);
+    procurementForm.setFieldsValue({
+      ...item,
+      objectId: item.objectId ?? undefined,
+      plannedDate: dayjs(item.plannedDate),
+      supplier: item.supplier ?? '',
+    });
+    setProcurementModalOpen(true);
+  };
+
+  const saveProcurementItem = async () => {
+    const values = await procurementForm.validateFields();
+    if (projectId === undefined) return;
+    const payload = {
+      projectId,
+      objectId: values.objectId ?? null,
+      itemName: values.itemName.trim(),
+      category: values.category,
+      quantity: values.quantity,
+      unit: values.unit.trim(),
+      unitPrice: values.unitPrice,
+      plannedDate: values.plannedDate.format('YYYY-MM-DD'),
+      supplier: values.supplier?.trim() || null,
+      description: values.description?.trim() ?? '',
+    };
+    try {
+      if (editingProcurement) {
+        await updateProcurementItem(editingProcurement.id, payload);
+        message.success('Закупка обновлена');
+      } else {
+        await createProcurementItem(payload);
+        message.success('Закупка добавлена');
+      }
+      setProcurementModalOpen(false);
+      await refreshProjectData();
+    } catch (error) {
+      message.error(errorMessage(error, 'Не удалось сохранить закупку'));
+    }
+  };
+
+  const removeProcurementItem = async (id: number) => {
+    try {
+      await deleteProcurementItem(id);
+      message.success('Закупка удалена');
+      await refreshProjectData();
+    } catch (error) {
+      message.error(errorMessage(error, 'Не удалось удалить закупку'));
     }
   };
 
@@ -338,6 +469,12 @@ export default function FinancePage() {
   const budgetColumns: ColumnsType<ProjectBudgetItem> = [
     { title: 'Плановая дата', dataIndex: 'plannedDate', key: 'plannedDate' },
     { title: 'Статья затрат', dataIndex: 'article', key: 'article' },
+    {
+      title: 'Объект',
+      dataIndex: 'objectId',
+      key: 'objectId',
+      render: (id: number | null) => projectObjects.find(object => Number(object.id) === Number(id))?.name ?? 'Не распределено',
+    },
     { title: 'Сумма', dataIndex: 'amount', key: 'amount', render: (amount: number) => formatCurrency(amount) },
     { title: 'Описание', dataIndex: 'description', key: 'description', render: (value: string) => value || '-' },
     {
@@ -354,15 +491,58 @@ export default function FinancePage() {
     },
   ];
 
+  const procurementColumns: ColumnsType<ProcurementItem> = [
+    { title: 'Плановая дата', dataIndex: 'plannedDate', key: 'plannedDate' },
+    {
+      title: 'Категория',
+      dataIndex: 'category',
+      key: 'category',
+      render: (category: ProcurementCategory) => category === 'equipment' ? 'Оборудование' : 'Материал',
+    },
+    { title: 'Наименование', dataIndex: 'itemName', key: 'itemName' },
+    {
+      title: 'Объект',
+      dataIndex: 'objectId',
+      key: 'objectId',
+      render: (id: number | null) => projectObjects.find(object => Number(object.id) === Number(id))?.name ?? 'Не распределено',
+    },
+    { title: 'Количество', dataIndex: 'quantity', key: 'quantity' },
+    { title: 'Ед.', dataIndex: 'unit', key: 'unit' },
+    { title: 'Цена за ед.', dataIndex: 'unitPrice', key: 'unitPrice', render: (amount: number) => formatCurrency(amount) },
+    {
+      title: 'Сумма',
+      key: 'total',
+      render: (_: unknown, item: ProcurementItem) => formatCurrency(item.quantity * item.unitPrice),
+    },
+    { title: 'Поставщик', dataIndex: 'supplier', key: 'supplier', render: (value: string | null) => value || '-' },
+    {
+      title: 'Действия',
+      key: 'actions',
+      render: (_: unknown, item: ProcurementItem) => (
+        <Space>
+          <Button size="small" onClick={() => openEditProcurementItem(item)}>Изменить</Button>
+          <Popconfirm title="Удалить закупку?" onConfirm={() => removeProcurementItem(item.id)}>
+            <Button size="small" danger>Удалить</Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
   const outflowColumns: ColumnsType<(typeof outflowRows)[number]> = [
     { title: 'Год', dataIndex: 'year', key: 'year' },
+    { title: 'Подразделение', dataIndex: 'departmentName', key: 'departmentName' },
+    { title: 'Объект', dataIndex: 'objectName', key: 'objectName' },
+    { title: 'Источник', dataIndex: 'source', key: 'source' },
     { title: 'Статья затрат', dataIndex: 'article', key: 'article' },
     { title: 'Плановый отток', dataIndex: 'amount', key: 'amount', render: (amount: number) => formatCurrency(amount) },
     { title: 'Количество платежей', dataIndex: 'entries', key: 'entries' },
   ];
 
-  const depreciationColumns: ColumnsType<NonNullable<typeof metrics>['amortization'][number]> = [
-    { title: 'Год эксплуатации', dataIndex: 'year', key: 'year' },
+  const depreciationColumns: ColumnsType<(typeof assetBalanceRows)[number]> = [
+    { title: 'Год', dataIndex: 'year', key: 'year' },
+    { title: 'Подразделение', dataIndex: 'departmentName', key: 'departmentName' },
+    { title: 'Объект', dataIndex: 'objectName', key: 'objectName' },
     { title: 'Балансовая стоимость на начало', dataIndex: 'openingValue', key: 'openingValue', render: (value: number) => formatCurrency(value) },
     { title: 'Амортизация за год', dataIndex: 'depreciation', key: 'depreciation', render: (value: number) => formatCurrency(value) },
     { title: 'Балансовая стоимость на конец', dataIndex: 'closingValue', key: 'closingValue', render: (value: number) => formatCurrency(value) },
@@ -421,10 +601,12 @@ export default function FinancePage() {
   const latestReview = [...reviews].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   const hasApprovedReview = latestReview?.status === 'approved';
   const budgetExport = () => exportSheets([{ name: 'Бюджет', rows: budgetRows }], 'Бюджет_проекта');
+  const procurementExport = () => exportSheets([{ name: 'План закупок', rows: procurementReportRows }], 'План_закупок');
   const outflowExport = () => exportSheets([{ name: 'План оттоков', rows: outflowReportRows }], 'План_денежных_оттоков');
   const depreciationExport = () => exportSheets([{ name: 'Амортизация и баланс', rows: depreciationRows }], 'План_амортизации_и_баланс');
   const fullExport = () => exportSheets([
     { name: 'Бюджет', rows: budgetRows },
+    { name: 'План закупок', rows: procurementReportRows },
     { name: 'План оттоков', rows: outflowReportRows },
     { name: 'Амортизация и баланс', rows: depreciationRows },
   ], `Финансовый_план_${selectedProject?.name ?? 'проекта'}`);
@@ -468,9 +650,12 @@ export default function FinancePage() {
               children: (
                 <Space orientation="vertical" size="large" style={{ width: '100%' }}>
                   <Card
-                    title="Бюджет проекта в разрезе статей затрат"
+                    title="Статьи бюджета проекта"
                     extra={<Button type="primary" onClick={openNewBudgetItem}>Добавить статью затрат</Button>}
                   >
+                    <Typography.Paragraph type="secondary">
+                      Закупки из следующего раздела автоматически включаются в общий бюджет и план оттоков. Не дублируйте их здесь.
+                    </Typography.Paragraph>
                     <Table
                       rowKey="id"
                       loading={loading}
@@ -479,17 +664,40 @@ export default function FinancePage() {
                       pagination={false}
                       summary={() => (
                         <Table.Summary.Row>
-                          <Table.Summary.Cell index={0} colSpan={2}><strong>Итого</strong></Table.Summary.Cell>
-                          <Table.Summary.Cell index={2}><strong>{formatCurrency(totalBudget)}</strong></Table.Summary.Cell>
-                          <Table.Summary.Cell index={3} colSpan={2} />
+                          <Table.Summary.Cell index={0} colSpan={3}><strong>Итого по статьям бюджета</strong></Table.Summary.Cell>
+                          <Table.Summary.Cell index={3}><strong>{formatCurrency(budgetItems.reduce((sum, item) => sum + item.amount, 0))}</strong></Table.Summary.Cell>
+                          <Table.Summary.Cell index={4} colSpan={2} />
                         </Table.Summary.Row>
                       )}
                     />
                     <Button style={{ marginTop: 12 }} onClick={budgetExport}>Выгрузить бюджет Excel</Button>
                   </Card>
+                  <Card
+                    title="План закупок материалов и оборудования"
+                    extra={<Button type="primary" onClick={openNewProcurementItem}>Добавить закупку</Button>}
+                  >
+                    <Table
+                      rowKey="id"
+                      loading={loading}
+                      dataSource={procurementItems}
+                      columns={procurementColumns}
+                      pagination={false}
+                      summary={() => (
+                        <Table.Summary.Row>
+                          <Table.Summary.Cell index={0} colSpan={7}><strong>Итого по закупкам</strong></Table.Summary.Cell>
+                          <Table.Summary.Cell index={7}>
+                            <strong>{formatCurrency(procurementItems.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0))}</strong>
+                          </Table.Summary.Cell>
+                          <Table.Summary.Cell index={8} colSpan={2} />
+                        </Table.Summary.Row>
+                      )}
+                      locale={{ emptyText: 'Добавьте планируемые закупки материалов или оборудования' }}
+                    />
+                    <Button style={{ marginTop: 12 }} onClick={procurementExport}>Выгрузить план закупок Excel</Button>
+                  </Card>
                   <Card title="План оттоков денежных средств по годам и статьям">
                     <Table
-                      rowKey={record => `${record.year}-${record.article}`}
+                      rowKey={record => `${record.year}-${record.projectName}-${record.departmentName}-${record.objectName}-${record.article}-${record.source}`}
                       loading={loading}
                       dataSource={outflowRows}
                       columns={outflowColumns}
@@ -509,36 +717,23 @@ export default function FinancePage() {
                   title="План амортизации и отчёт об изменении балансовой стоимости"
                   extra={<Button onClick={depreciationExport} disabled={!depreciationRows.length}>Выгрузить Excel</Button>}
                 >
-                  {!metrics?.amortization.length ? (
+                  {!assetBalanceRows.length ? (
                     <Alert
                       type="warning"
                       showIcon
                       title="Невозможно построить график амортизации"
-                      description="Укажите начальные инвестиции, ликвидационную стоимость не выше инвестиций и целый срок службы в карточке проекта."
+                      description="Укажите стоимость и срок службы в карточке объекта или задайте срок службы проекта для объектов без индивидуального срока."
                     />
                   ) : (
                     <>
                       <Typography.Paragraph>
-                        Метод: линейная амортизация; первоначальная стоимость — {formatCurrency(selectedProject.initialInvestment ?? 0)},
-                        {' '}ликвидационная стоимость — {formatCurrency(selectedProject.salvageValue ?? 0)},
-                        {' '}срок службы — {selectedProject.usefulLifeYears} лет.
+                        Метод: линейная амортизация по объектам. Стоимость берётся из карточки объекта, срок службы — из его настроек или из срока службы проекта.
                       </Typography.Paragraph>
                       <Table
-                        rowKey="year"
-                        dataSource={metrics.amortization}
+                        rowKey={record => `${record.year}-${record.departmentName}-${record.objectName}`}
+                        dataSource={assetBalanceRows}
                         columns={depreciationColumns}
                         pagination={false}
-                        summary={data => {
-                          const totalDepreciation = data.reduce((sum, period) => sum + period.depreciation, 0);
-                          return (
-                            <Table.Summary.Row>
-                              <Table.Summary.Cell index={0}><strong>Итого</strong></Table.Summary.Cell>
-                              <Table.Summary.Cell index={1}><strong>{formatCurrency(selectedProject.initialInvestment ?? 0)}</strong></Table.Summary.Cell>
-                              <Table.Summary.Cell index={2}><strong>{formatCurrency(totalDepreciation)}</strong></Table.Summary.Cell>
-                              <Table.Summary.Cell index={3}><strong>{formatCurrency(data[data.length - 1]?.closingValue ?? 0)}</strong></Table.Summary.Cell>
-                            </Table.Summary.Row>
-                          );
-                        }}
                       />
                     </>
                   )}
@@ -596,12 +791,62 @@ export default function FinancePage() {
           <Form.Item name="article" label="Статья затрат" rules={[{ required: true, whitespace: true, message: 'Укажите статью затрат' }]}>
             <Input placeholder="Например, оборудование или строительно-монтажные работы" />
           </Form.Item>
+          <Form.Item name="objectId" label="Объект инвестиций">
+            <Select
+              allowClear
+              placeholder="Не распределено по объекту"
+              options={projectObjects.filter(object => !object.isArchived).map(object => ({ label: object.name, value: Number(object.id) }))}
+            />
+          </Form.Item>
           <Form.Item name="plannedDate" label="Плановая дата платежа" rules={[{ required: true, message: 'Укажите дату платежа' }]}>
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="amount" label="Плановая сумма" rules={[{ required: true, message: 'Укажите сумму' }]}>
             <InputNumber style={{ width: '100%' }} min={0.01} precision={2} />
           </Form.Item>
+          <Form.Item name="description" label="Описание"><Input.TextArea rows={3} /></Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={editingProcurement ? 'Изменить закупку' : 'Добавить закупку'}
+        open={procurementModalOpen}
+        onOk={saveProcurementItem}
+        onCancel={() => setProcurementModalOpen(false)}
+        forceRender
+      >
+        <Form form={procurementForm} layout="vertical">
+          <Form.Item name="category" label="Категория" rules={[{ required: true, message: 'Выберите категорию' }]}>
+            <Select options={[
+              { label: 'Материал', value: 'material' },
+              { label: 'Оборудование', value: 'equipment' },
+            ]} />
+          </Form.Item>
+          <Form.Item name="itemName" label="Наименование" rules={[{ required: true, whitespace: true, message: 'Укажите наименование' }]}>
+            <Input placeholder="Например, кабель силовой" />
+          </Form.Item>
+          <Form.Item name="objectId" label="Объект инвестиций">
+            <Select
+              allowClear
+              placeholder="Не распределено по объекту"
+              options={projectObjects.filter(object => !object.isArchived).map(object => ({ label: object.name, value: Number(object.id) }))}
+            />
+          </Form.Item>
+          <Space style={{ display: 'flex' }} align="start">
+            <Form.Item name="quantity" label="Количество" rules={[{ required: true, message: 'Укажите количество' }]}>
+              <InputNumber min={0.001} precision={3} style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="unit" label="Единица измерения" rules={[{ required: true, whitespace: true, message: 'Укажите единицу измерения' }]}>
+              <Input placeholder="шт., кг, м" />
+            </Form.Item>
+          </Space>
+          <Form.Item name="unitPrice" label="Цена за единицу" rules={[{ required: true, message: 'Укажите цену' }]}>
+            <InputNumber min={0} precision={2} style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="plannedDate" label="Плановая дата закупки" rules={[{ required: true, message: 'Укажите дату' }]}>
+            <DatePicker style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="supplier" label="Поставщик"><Input /></Form.Item>
           <Form.Item name="description" label="Описание"><Input.TextArea rows={3} /></Form.Item>
         </Form>
       </Modal>

@@ -18,7 +18,7 @@ export default function ArchivedReportsPage() {
 
   useEffect(() => {
     Promise.all([
-      getProjects(true),
+      getProjects(),
       getObjects(true),
       getTasks(true),
       getEmployees(),

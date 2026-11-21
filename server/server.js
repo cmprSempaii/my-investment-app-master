@@ -111,6 +111,59 @@ const normalizeRecord = (table, input, { partial = false } = {}) => {
   return values;
 };
 
+const validateRecordSemantics = (db, table, values, existing = {}) => {
+  const record = { ...existing, ...values };
+  if (table === 'investmentObjects') {
+    if (record.usefulLifeYears !== null && record.usefulLifeYears !== undefined &&
+      (!Number.isSafeInteger(record.usefulLifeYears) || record.usefulLifeYears <= 0)) {
+      throw new Error('Некорректная запись: срок амортизации объекта должен быть положительным целым числом');
+    }
+    if (record.salvageValue < 0 || record.salvageValue > record.plannedTotalCost) {
+      throw new Error('Некорректная запись: ликвидационная стоимость должна быть от нуля до стоимости объекта');
+    }
+  }
+
+  if (['projectBudgets', 'procurementItems'].includes(table) && record.objectId !== null && record.objectId !== undefined) {
+    const investmentObject = db.prepare('SELECT projectId FROM investmentObjects WHERE id = ?').get(record.objectId);
+    if (!investmentObject || Number(investmentObject.projectId) !== Number(record.projectId)) {
+      throw new Error('Некорректная запись: объект должен относиться к выбранному проекту');
+    }
+  }
+
+  if (table === 'procurementItems') {
+    if (!record.itemName.trim() || !record.unit.trim()) {
+      throw new Error('Некорректная запись: укажите наименование закупки и единицу измерения');
+    }
+    if (!['material', 'equipment'].includes(record.category)) {
+      throw new Error('Некорректная запись: выберите категорию «Материал» или «Оборудование»');
+    }
+    if (record.quantity <= 0 || record.unitPrice < 0) {
+      throw new Error('Некорректная запись: количество должно быть положительным, цена не может быть отрицательной');
+    }
+  }
+
+  if (table === 'expertReviews' && !['pending', 'approved', 'revision'].includes(record.status)) {
+    throw new Error('Некорректная запись: недопустимый статус экспертной проверки');
+  }
+
+  if (table === 'projectApprovals') {
+    if (!['pending', 'approved', 'rejected'].includes(record.status)) {
+      throw new Error('Некорректная запись: недопустимый статус согласования');
+    }
+    if (!existing.id) {
+      const latestReview = db.prepare(`
+        SELECT status FROM expertReviews
+        WHERE projectId = ?
+        ORDER BY createdAt DESC, id DESC
+        LIMIT 1
+      `).get(record.projectId);
+      if (latestReview?.status !== 'approved') {
+        throw new Error('Некорректная запись: согласование доступно после положительной экспертной проверки');
+      }
+    }
+  }
+};
+
 const findRecords = (db, table, searchParams) => {
   const fields = definitions[table].fields;
   const conditions = [];
@@ -402,6 +455,7 @@ const createApiServer = db => http.createServer(async (request, response) => {
       const body = await readJsonBody(request);
       validateProperties(table, body);
       const values = normalizeRecord(table, body);
+      validateRecordSemantics(db, table, values);
       const properties = Object.keys(values);
       const result = db.prepare(
         `INSERT INTO ${quoteIdentifier(table)} (${properties.map(quoteIdentifier).join(', ')}) VALUES (${properties.map(() => '?').join(', ')})`,
@@ -419,6 +473,12 @@ const createApiServer = db => http.createServer(async (request, response) => {
         jsonResponse(response, 400, { error: 'В запросе нет полей для обновления' });
         return;
       }
+      const existing = db.prepare(`SELECT * FROM ${quoteIdentifier(table)} WHERE id = ?`).get(Number(recordId));
+      if (!existing) {
+        jsonResponse(response, 404, { error: 'Record not found' });
+        return;
+      }
+      validateRecordSemantics(db, table, values, existing);
       const result = db.prepare(
         `UPDATE ${quoteIdentifier(table)} SET ${Object.keys(values).map(key => `${quoteIdentifier(key)} = ?`).join(', ')} WHERE id = ?`,
       ).run(...Object.values(values), Number(recordId));
@@ -454,7 +514,8 @@ const createApiServer = db => http.createServer(async (request, response) => {
       error.message.startsWith('Логин ') || error.message.startsWith('Пароль ') ||
       error.message.startsWith('Укажите имя') || error.message.startsWith('Неизвестная роль') ||
       error.message.startsWith('Некорректный статус') || error.message.startsWith('Нельзя изменить') ||
-      error.message.startsWith('Нельзя отключить') || error.message.startsWith('Некорректный идентификатор')) {
+      error.message.startsWith('Нельзя отключить') || error.message.startsWith('Некорректный идентификатор') ||
+      error.message.startsWith('Некорректная запись:')) {
       jsonResponse(response, 400, { error: error.message });
       return;
     }

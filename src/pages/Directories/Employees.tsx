@@ -64,7 +64,7 @@ export default function EmployeesPage() {
         <Form form={form} layout="vertical">
           <Form.Item name="lastName" label="Фамилия" rules={[{ required: true }]}><Input /></Form.Item>
           <Form.Item name="firstName" label="Имя" rules={[{ required: true }]}><Input /></Form.Item>
-          <Form.Item name="middleName" label="Отчество"><Input /></Form.Item>
+          <Form.Item name="middleName" label="Отчество" rules={[{ required: true, whitespace: true, message: 'Укажите отчество' }]}><Input /></Form.Item>
           <Form.Item name="position" label="Должность" rules={[{ required: true }]}><Input /></Form.Item>
         </Form>
       </Modal>

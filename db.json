@@ -192,5 +192,27 @@
       "name": "Отменена"
     }
   ],
+  "projectBudgets": [],
+  "expertReviews": [
+    {
+      "projectId": "2",
+      "reviewerId": "2",
+      "status": "pending",
+      "conclusion": "",
+      "createdAt": "2026-11-10T17:03:45.065Z",
+      "reviewedAt": null,
+      "id": "Yf97rDvpOtw"
+    },
+    {
+      "projectId": "2",
+      "reviewerId": "2",
+      "status": "pending",
+      "conclusion": "",
+      "createdAt": "2026-11-10T17:04:01.713Z",
+      "reviewedAt": null,
+      "id": "06forRGDl28"
+    }
+  ],
+  "projectApprovals": [],
   "$schema": "./node_modules/json-server/schema.json"
 }

@@ -1,12 +1,12 @@
 import apiClient from './api';
-import type { ExpertReview, ProjectApproval, ProjectBudgetItem } from '../types';
+import type { ExpertReview, ProjectApproval, ProjectBudgetItem, ProcurementItem } from '../types';
 
 const getByProject = <T extends { projectId: number }>(items: T[], projectId: number) =>
   items.filter(item => Number(item.projectId) === Number(projectId));
 
-export const getProjectBudget = async (projectId: number) => {
+export const getProjectBudget = async (projectId?: number) => {
   const response = await apiClient.get<ProjectBudgetItem[]>('/projectBudgets');
-  response.data = getByProject(response.data, projectId)
+  response.data = (projectId === undefined ? response.data : getByProject(response.data, projectId))
     .sort((a, b) => a.plannedDate.localeCompare(b.plannedDate));
   return response;
 };
@@ -19,6 +19,21 @@ export const updateBudgetItem = (id: number, data: Partial<ProjectBudgetItem>) =
 
 export const deleteBudgetItem = (id: number) =>
   apiClient.delete(`/projectBudgets/${id}`);
+
+export const getProcurementItems = async (projectId?: number) => {
+  const response = await apiClient.get<ProcurementItem[]>('/procurementItems');
+  if (projectId !== undefined) response.data = getByProject(response.data, projectId);
+  return response;
+};
+
+export const createProcurementItem = (data: Omit<ProcurementItem, 'id'>) =>
+  apiClient.post<ProcurementItem>('/procurementItems', data);
+
+export const updateProcurementItem = (id: number, data: Partial<ProcurementItem>) =>
+  apiClient.patch<ProcurementItem>(`/procurementItems/${id}`, data);
+
+export const deleteProcurementItem = (id: number) =>
+  apiClient.delete(`/procurementItems/${id}`);
 
 export const getExpertReviews = async (projectId: number) => {
   const response = await apiClient.get<ExpertReview[]>('/expertReviews');

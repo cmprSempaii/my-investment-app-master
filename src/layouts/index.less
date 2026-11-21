@@ -2,9 +2,48 @@
   min-height: 100vh;
 }
 
+:root {
+  --app-bg: #f5f7fb;
+  --app-surface: #fff;
+  --app-border: #e8edf3;
+  --app-text: #172033;
+  --app-text-strong: #1f2937;
+  --app-muted: #8792a2;
+  --app-primary: #2563eb;
+  --app-primary-soft: #eaf1ff;
+  --app-shadow: rgb(15 23 42 / 3%);
+  --app-auth-glow: rgb(37 99 235 / 8%);
+}
+
+:root[data-app-theme='dark'] {
+  --app-bg: #17171c;
+  --app-surface: #24242b;
+  --app-border: #3d3d47;
+  --app-text: #ececf1;
+  --app-text-strong: #ececf1;
+  --app-muted: #aaaab4;
+  --app-primary: #a78bfa;
+  --app-primary-soft: #343044;
+  --app-shadow: rgb(0 0 0 / 18%);
+  --app-auth-glow: rgb(167 139 250 / 12%);
+}
+
+:root[data-app-theme='pink'] {
+  --app-bg: #fff4f8;
+  --app-surface: #fffafd;
+  --app-border: #f2c8da;
+  --app-text: #492f40;
+  --app-text-strong: #492f40;
+  --app-muted: #8a6478;
+  --app-primary: #d94f90;
+  --app-primary-soft: #fde7f1;
+  --app-shadow: rgb(126 54 91 / 6%);
+  --app-auth-glow: rgb(217 79 144 / 12%);
+}
+
 .app-shell {
   min-height: 100vh;
-  background: #f5f7fb;
+  background: var(--app-bg);
 }
 
 .app-header {
@@ -16,8 +55,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 28px;
-  background: #fff;
-  border-bottom: 1px solid #e8edf3;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
   line-height: normal;
 }
 
@@ -25,14 +64,14 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: #172033;
+  color: var(--app-text);
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.02em;
 }
 
 .app-brand:hover {
-  color: #172033;
+  color: var(--app-text);
 }
 
 .app-brand-mark,
@@ -43,8 +82,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: #eaf1ff;
-  color: #2563eb;
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
   font-size: 17px;
 }
 
@@ -55,8 +94,8 @@
 }
 
 .app-user-avatar {
-  background: #eaf1ff;
-  color: #2563eb;
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
 }
 
 .app-user-info {
@@ -66,13 +105,13 @@
 }
 
 .app-user-name {
-  color: #1f2937;
+  color: var(--app-text-strong);
   font-size: 13px;
   font-weight: 550;
 }
 
 .app-user-role {
-  color: #8792a2;
+  color: var(--app-muted);
   font-size: 11px;
 }
 
@@ -115,7 +154,7 @@
 }
 
 .easter-egg-cat:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--app-primary);
   outline-offset: -2px;
   border-radius: 12px;
 }
@@ -128,7 +167,7 @@
 .easter-egg-cat-heart {
   position: absolute;
   top: 0;
-  color: #ef6685;
+  color: var(--app-primary);
   font-size: 16px;
   opacity: 0;
   transform: translateY(5px) scale(0.7);
@@ -168,12 +207,12 @@
 
 .app-workspace {
   min-height: calc(100vh - 64px);
-  background: #f5f7fb;
+  background: var(--app-bg);
 }
 
 .app-sider {
-  background: #fff;
-  border-right: 1px solid #e8edf3;
+  background: var(--app-surface);
+  border-right: 1px solid var(--app-border);
 }
 
 .app-menu {
@@ -218,14 +257,14 @@
 
 .clean-table {
   overflow: hidden;
-  border: 1px solid #e8edf3;
+  border: 1px solid var(--app-border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--app-surface);
 }
 
 .app-content .ant-card {
-  border-color: #e8edf3;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
+  border-color: var(--app-border);
+  box-shadow: 0 1px 2px var(--app-shadow);
 }
 
 .app-content .ant-table {
@@ -241,7 +280,7 @@
   min-height: 100vh;
   align-items: center;
   justify-content: center;
-  background: #f5f7fb;
+  background: var(--app-bg);
 }
 
 .auth-page {
@@ -251,16 +290,16 @@
   justify-content: center;
   padding: 24px;
   background:
-    radial-gradient(ellipse at 18% 8%, rgb(37 99 235 / 8%), transparent 34%),
-    #f5f7fb;
+    radial-gradient(ellipse at 18% 8%, var(--app-auth-glow), transparent 34%),
+    var(--app-bg);
 }
 
 .auth-card {
   width: 100%;
   max-width: 432px;
-  border: 1px solid #e8edf3;
+  border: 1px solid var(--app-border);
   border-radius: 14px;
-  box-shadow: 0 18px 48px rgb(15 23 42 / 7%);
+  box-shadow: 0 18px 48px var(--app-shadow);
 }
 
 .auth-card .ant-card-body {

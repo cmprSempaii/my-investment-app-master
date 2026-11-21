@@ -32,6 +32,8 @@ const definitions = {
       plannedEnd: { type: 'TEXT', required: true },
       actualEnd: { type: 'TEXT', nullable: true },
       responsibleId: { type: 'INTEGER', required: true, references: 'employees' },
+      usefulLifeYears: { type: 'INTEGER', nullable: true },
+      salvageValue: { type: 'REAL', default: 0 },
       isArchived: { type: 'BOOLEAN', default: false },
     },
   },
@@ -64,9 +66,24 @@ const definitions = {
   projectBudgets: {
     fields: {
       projectId: { type: 'INTEGER', required: true, references: 'projects' },
+      objectId: { type: 'INTEGER', nullable: true, references: 'investmentObjects' },
       article: { type: 'TEXT', required: true },
       plannedDate: { type: 'TEXT', required: true },
       amount: { type: 'REAL', required: true },
+      description: { type: 'TEXT', default: '' },
+    },
+  },
+  procurementItems: {
+    fields: {
+      projectId: { type: 'INTEGER', required: true, references: 'projects' },
+      objectId: { type: 'INTEGER', nullable: true, references: 'investmentObjects' },
+      itemName: { type: 'TEXT', required: true },
+      category: { type: 'TEXT', required: true },
+      quantity: { type: 'REAL', required: true },
+      unit: { type: 'TEXT', required: true },
+      unitPrice: { type: 'REAL', required: true },
+      plannedDate: { type: 'TEXT', required: true },
+      supplier: { type: 'TEXT', nullable: true },
       description: { type: 'TEXT', default: '' },
     },
   },
@@ -175,6 +192,7 @@ const createSchema = db => {
     CREATE INDEX IF NOT EXISTS idx_objects_project ON investmentObjects(projectId);
     CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(projectId);
     CREATE INDEX IF NOT EXISTS idx_budgets_project_date ON projectBudgets(projectId, plannedDate);
+    CREATE INDEX IF NOT EXISTS idx_procurement_project_date ON procurementItems(projectId, plannedDate);
     CREATE INDEX IF NOT EXISTS idx_reviews_project_date ON expertReviews(projectId, createdAt);
     CREATE INDEX IF NOT EXISTS idx_approvals_project_date ON projectApprovals(projectId, requestedAt);
     CREATE TABLE IF NOT EXISTS authSessions (
@@ -185,6 +203,26 @@ const createSchema = db => {
     );
     CREATE INDEX IF NOT EXISTS idx_auth_sessions_expiry ON authSessions(expiresAt);
   `);
+};
+
+const migrateSchema = db => {
+  const columnsFor = table => new Set(db.prepare(`PRAGMA table_info(${quoteIdentifier(table)})`).all().map(column => column.name));
+  const objectColumns = columnsFor('investmentObjects');
+  const budgetColumns = columnsFor('projectBudgets');
+  const migrations = db.transaction(() => {
+    if (!objectColumns.has('usefulLifeYears')) {
+      db.exec('ALTER TABLE investmentObjects ADD COLUMN usefulLifeYears INTEGER;');
+    }
+    if (!objectColumns.has('salvageValue')) {
+      db.exec('ALTER TABLE investmentObjects ADD COLUMN salvageValue REAL NOT NULL DEFAULT 0;');
+    }
+    if (!budgetColumns.has('objectId')) {
+      db.exec('ALTER TABLE projectBudgets ADD COLUMN objectId INTEGER REFERENCES investmentObjects("id") ON DELETE RESTRICT;');
+    }
+    db.prepare('INSERT OR IGNORE INTO schemaMigrations (name, appliedAt) VALUES (?, ?)')
+      .run('object-finance-and-procurement-v1', new Date().toISOString());
+  });
+  migrations();
 };
 
 const importLegacyJson = (db, jsonPath) => {
@@ -203,6 +241,7 @@ const importLegacyJson = (db, jsonPath) => {
       'investmentObjects',
       'tasks',
       'projectBudgets',
+      'procurementItems',
       'expertReviews',
       'projectApprovals',
     ]) {
@@ -241,6 +280,7 @@ const createDatabase = ({
   db.pragma('journal_mode = WAL');
   db.pragma('busy_timeout = 5000');
   createSchema(db);
+  migrateSchema(db);
   importLegacyJson(db, legacyJsonPath);
   return db;
 };

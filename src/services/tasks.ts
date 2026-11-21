@@ -1,8 +1,8 @@
 import apiClient from './api';
 import { Task } from '../types';
 
-export const getTasks = (includeArchived = false) =>
-  apiClient.get<Task[]>(`/tasks${!includeArchived ? '?isArchived=false' : ''}`);
+export const getTasks = (isArchived = false) =>
+  apiClient.get<Task[]>(`/tasks?isArchived=${isArchived}`);
 
 export const getTasksByProject = (projectId: number) =>
   apiClient.get<Task[]>(`/tasks?projectId=${projectId}`);

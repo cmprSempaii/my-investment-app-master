@@ -27,6 +27,8 @@ export interface InvestmentObject {
   plannedEnd: string;
   actualEnd: string | null;
   responsibleId: number;
+  usefulLifeYears?: number | null;
+  salvageValue?: number;
   isArchived: boolean;
 }
 
@@ -71,9 +73,26 @@ export interface TaskStatus {
 export interface ProjectBudgetItem {
   id: number;
   projectId: number;
+  objectId?: number | null;
   article: string;
   plannedDate: string;
   amount: number;
+  description: string;
+}
+
+export type ProcurementCategory = 'material' | 'equipment';
+
+export interface ProcurementItem {
+  id: number;
+  projectId: number;
+  objectId: number | null;
+  itemName: string;
+  category: ProcurementCategory;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  plannedDate: string;
+  supplier: string | null;
   description: string;
 }
 

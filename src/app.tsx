@@ -1,12 +1,11 @@
 import React from 'react';
-import { ConfigProvider } from 'antd';
-import ruRU from 'antd/locale/ru_RU';
 import { AuthProvider } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 
 export function rootContainer(container: React.ReactNode) {
   return (
-    <ConfigProvider locale={ruRU}>
+    <ThemeProvider>
       <AuthProvider>{container}</AuthProvider>
-    </ConfigProvider>
+    </ThemeProvider>
   );
 }

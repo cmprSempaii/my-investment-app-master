@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { isAxiosError } from 'axios';
-import { Avatar, Button, Form, Input, Layout, Menu, Modal, Spin, Typography, message } from 'antd';
+import { Avatar, Button, Form, Input, Layout, Menu, Modal, Slider, Spin, Typography, message } from 'antd';
 import type { MenuProps } from 'antd';
 import {
   AppstoreOutlined,
@@ -16,11 +16,19 @@ import {
   UnorderedListOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '@/contexts/AuthContext';
+import { useAppTheme } from '@/contexts/ThemeContext';
+import type { AppTheme } from '@/contexts/ThemeContext';
 import './index.less';
 
 const { Header, Content, Sider } = Layout;
 
 const directoriesPath = '/directories/';
+const themeOptions: AppTheme[] = ['current', 'dark', 'pink'];
+const themeLabels: Record<AppTheme, string> = {
+  current: 'Текущая тема',
+  dark: 'Тёмная тема',
+  pink: 'Розовая тема',
+};
 
 type ProfileFormValues = {
   username: string;
@@ -32,6 +40,7 @@ type ProfileFormValues = {
 export default function AppLayout() {
   const location = useLocation();
   const { user, loading, setupRequired, error, logout, updateProfile } = useAuth();
+  const { appTheme, setAppTheme } = useAppTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [catVisible, setCatVisible] = useState(false);
@@ -121,6 +130,18 @@ export default function AppLayout() {
     }
   };
 
+  const handleThemeChange = (value: number) => {
+    const nextTheme = themeOptions[value];
+    if (!nextTheme) return;
+
+    try {
+      setAppTheme(nextTheme);
+    } catch (themeError) {
+      console.error('Не удалось сохранить тему оформления', themeError);
+      message.error('Не удалось сохранить выбранную тему');
+    }
+  };
+
   return (
     <Layout className="app-shell">
       <Header className="app-header">
@@ -173,6 +194,25 @@ export default function AppLayout() {
         forceRender
       >
         <Form form={profileForm} layout="vertical" onFinish={handleProfileSave}>
+          <Form.Item label="Оформление">
+            <Slider
+              min={0}
+              max={2}
+              step={1}
+              ariaLabelForHandle="Тема оформления"
+              ariaValueTextFormatterForHandle={value => themeLabels[themeOptions[value]]}
+              value={themeOptions.indexOf(appTheme)}
+              marks={{
+                0: 'Текущая',
+                1: 'Тёмная',
+                2: 'Розовая',
+              }}
+              tooltip={{
+                formatter: value => (value === undefined || !themeOptions[value] ? '' : themeLabels[themeOptions[value]]),
+              }}
+              onChange={handleThemeChange}
+            />
+          </Form.Item>
           <Form.Item
             name="displayName"
             label="Имя пользователя"
