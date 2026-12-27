@@ -34,7 +34,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const configTheme = useMemo(() => ({
     algorithm: appTheme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
     token: {
-      colorPrimary: appTheme === 'pink' ? '#d94f90' : appTheme === 'dark' ? '#a78bfa' : '#2563eb',
+      colorPrimary: appTheme === 'pink' ? '#b4236a' : appTheme === 'dark' ? '#a78bfa' : '#155eef',
+      borderRadius: 2,
+      borderRadiusSM: 2,
+      borderRadiusLG: 2,
+      borderRadiusOuter: 2,
+      controlHeight: 36,
+      controlHeightSM: 30,
+      controlHeightLG: 42,
+      lineWidth: 1,
+      fontFamily: "Inter, 'Segoe UI', Arial, sans-serif",
       ...(appTheme === 'dark'
         ? {
             colorBgBase: '#17171c',
@@ -56,13 +65,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
               colorBorderSecondary: '#f6d8e5',
             }
           : {
-              colorBgBase: '#f5f7fb',
-              colorBgLayout: '#f5f7fb',
+              colorBgBase: '#f2f4f7',
+              colorBgLayout: '#f2f4f7',
               colorBgContainer: '#ffffff',
-              colorText: '#1f2937',
-              colorTextSecondary: '#8792a2',
-              colorBorder: '#e8edf3',
-              colorBorderSecondary: '#e8edf3',
+              colorText: '#1b2430',
+              colorTextSecondary: '#667085',
+              colorBorder: '#ccd3dd',
+              colorBorderSecondary: '#dfe3e8',
             }),
     },
   }), [appTheme]);

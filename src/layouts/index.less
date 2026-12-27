@@ -3,42 +3,46 @@
 }
 
 :root {
-  --app-bg: #f5f7fb;
-  --app-surface: #fff;
-  --app-border: #e8edf3;
-  --app-text: #172033;
-  --app-text-strong: #1f2937;
-  --app-muted: #8792a2;
-  --app-primary: #2563eb;
-  --app-primary-soft: #eaf1ff;
-  --app-shadow: rgb(15 23 42 / 3%);
-  --app-auth-glow: rgb(37 99 235 / 8%);
+  --app-bg: #f2f4f7;
+  --app-surface: #ffffff;
+  --app-border: #ccd3dd;
+  --app-text: #1b2430;
+  --app-text-strong: #111827;
+  --app-muted: #667085;
+  --app-primary: #155eef;
+  --app-primary-soft: #edf3ff;
+  --app-shadow: rgb(16 24 40 / 5%);
+  --app-auth-glow: rgb(21 94 239 / 7%);
 }
 
 :root[data-app-theme='dark'] {
-  --app-bg: #17171c;
-  --app-surface: #24242b;
-  --app-border: #3d3d47;
-  --app-text: #ececf1;
-  --app-text-strong: #ececf1;
-  --app-muted: #aaaab4;
-  --app-primary: #a78bfa;
-  --app-primary-soft: #343044;
-  --app-shadow: rgb(0 0 0 / 18%);
-  --app-auth-glow: rgb(167 139 250 / 12%);
+  --app-bg: #111318;
+  --app-surface: #1b1e25;
+  --app-border: #454b57;
+  --app-text: #f2f4f7;
+  --app-text-strong: #ffffff;
+  --app-muted: #b7beca;
+  --app-primary: #82aaff;
+  --app-primary-soft: #252d3d;
+  --app-shadow: rgb(0 0 0 / 22%);
+  --app-auth-glow: rgb(130 170 255 / 10%);
 }
 
 :root[data-app-theme='pink'] {
-  --app-bg: #fff4f8;
-  --app-surface: #fffafd;
-  --app-border: #f2c8da;
-  --app-text: #492f40;
-  --app-text-strong: #492f40;
-  --app-muted: #8a6478;
-  --app-primary: #d94f90;
-  --app-primary-soft: #fde7f1;
-  --app-shadow: rgb(126 54 91 / 6%);
-  --app-auth-glow: rgb(217 79 144 / 12%);
+  --app-bg: #f7f3f5;
+  --app-surface: #ffffff;
+  --app-border: #cfc1c9;
+  --app-text: #352d33;
+  --app-text-strong: #241e22;
+  --app-muted: #71656d;
+  --app-primary: #b4236a;
+  --app-primary-soft: #f8eaf1;
+  --app-shadow: rgb(71 45 59 / 6%);
+  --app-auth-glow: rgb(180 35 106 / 8%);
+}
+
+:root[data-app-theme='pink'] .app-shell {
+  background: var(--app-bg);
 }
 
 .app-shell {
@@ -81,7 +85,7 @@
   height: 34px;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 2px;
   background: var(--app-primary-soft);
   color: var(--app-primary);
   font-size: 17px;
@@ -210,6 +214,10 @@
   background: var(--app-bg);
 }
 
+:root[data-app-theme='pink'] .app-workspace {
+  background: var(--app-bg);
+}
+
 .app-sider {
   background: var(--app-surface);
   border-right: 1px solid var(--app-border);
@@ -258,13 +266,14 @@
 .clean-table {
   overflow: hidden;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: 2px;
   background: var(--app-surface);
 }
 
 .app-content .ant-card {
-  border-color: var(--app-border);
-  box-shadow: 0 1px 2px var(--app-shadow);
+  border: 1px solid var(--app-border);
+  border-radius: 2px;
+  box-shadow: none;
 }
 
 .app-content .ant-table {
@@ -289,17 +298,15 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background:
-    radial-gradient(ellipse at 18% 8%, var(--app-auth-glow), transparent 34%),
-    var(--app-bg);
+  background: var(--app-bg);
 }
 
 .auth-card {
   width: 100%;
   max-width: 432px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
-  box-shadow: 0 18px 48px var(--app-shadow);
+  border-radius: 2px;
+  box-shadow: 0 8px 24px var(--app-shadow);
 }
 
 .auth-card .ant-card-body {
@@ -318,7 +325,7 @@
   width: 42px;
   height: 42px;
   margin-bottom: 12px;
-  border-radius: 12px;
+  border-radius: 2px;
   font-size: 20px;
 }
 
@@ -349,6 +356,121 @@
   line-height: 1.55;
 }
 
+.app-content .ant-card-head {
+  min-height: 48px;
+  border-bottom-color: var(--app-border);
+  font-weight: 650;
+}
+
+.app-content .ant-card-head-title {
+  color: var(--app-text-strong);
+  font-size: 14px;
+}
+
+.app-content .ant-table-thead > tr > th {
+  background: #eef1f5;
+  color: var(--app-text-strong);
+  font-weight: 650;
+  border-bottom: 1px solid var(--app-border);
+}
+
+:root[data-app-theme='dark'] .app-content .ant-table-thead > tr > th {
+  background: #30303a;
+}
+
+.app-content .ant-table-tbody > tr > td {
+  border-bottom-color: var(--app-border);
+}
+
+.app-content .ant-table-tbody > tr:hover > td {
+  background: var(--app-primary-soft);
+}
+
+.app-content .ant-tabs-tab {
+  padding: 12px 4px;
+  margin-right: 24px;
+  color: var(--app-muted);
+  font-weight: 550;
+}
+
+.app-content .ant-tabs-tab-active {
+  color: var(--app-text-strong);
+}
+
+.app-content .ant-tabs-ink-bar {
+  height: 2px;
+  background: var(--app-primary);
+}
+
+.app-content .ant-btn,
+.app-content .ant-input,
+.app-content .ant-input-affix-wrapper,
+.app-content .ant-input-number,
+.app-content .ant-select-selector,
+.app-content .ant-picker,
+.auth-card .ant-btn,
+.auth-card .ant-input-affix-wrapper,
+.ant-modal,
+.ant-modal-content,
+.ant-dropdown-menu,
+.ant-popover-inner {
+  border-radius: 2px;
+}
+
+.app-content .ant-btn-primary,
+.auth-card .ant-btn-primary {
+  border-color: var(--app-primary);
+  background: var(--app-primary);
+  box-shadow: none;
+  font-weight: 650;
+}
+
+.app-content .ant-btn-default,
+.app-content .ant-btn-text,
+.app-content .ant-btn-dashed {
+  box-shadow: none;
+}
+
+.app-menu .ant-menu-item {
+  margin-block: 3px;
+  border-radius: 2px;
+  color: var(--app-muted);
+}
+
+.app-menu .ant-menu-item-selected {
+  background: var(--app-primary-soft) !important;
+  color: var(--app-text-strong) !important;
+  font-weight: 650;
+}
+
+.app-menu .ant-menu-item-selected::after {
+  border-right: 3px solid var(--app-primary);
+}
+
+.app-sider,
+.app-header {
+  border-color: var(--app-border);
+}
+
+.app-content .ant-statistic-title {
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.app-content .ant-statistic-content {
+  color: var(--app-text-strong);
+  font-weight: 700;
+}
+
+.app-content .ant-form-item-label > label,
+.auth-card .ant-form-item-label > label {
+  color: var(--app-text-strong);
+  font-weight: 600;
+}
+
 @media (max-width: 768px) {
   .app-header {
     height: 58px;
@@ -369,6 +491,10 @@
   }
 
   .app-user-info {
+    display: none;
+  }
+
+  .app-header::after {
     display: none;
   }
 
